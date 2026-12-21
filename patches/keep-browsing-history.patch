@@ -8,3 +8,10 @@
 +  // to the omnibox shortcuts and to the history imported from Safari.
 +  static constexpr int kExpireDaysThreshold = 36500;
  
+--- a/components/history/core/browser/history_backend.cc
++++ b/components/history/core/browser/history_backend.cc
+@@ -1376,2 +1376,4 @@
+   // Start expiring old stuff.
++  // chromium_codecs: kExpireDaysThreshold is 36500 days (history_backend.h).
++  // The patch includes this call, so it stops applying if the call changes.
+   expirer_.StartExpiringOldStuff(base::Days(kExpireDaysThreshold));
