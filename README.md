@@ -18,7 +18,9 @@ Source patches, in `patches/`:
 - `straight-vertical-tab-separator.patch` removes the two curved corners beside
   the vertical tab strip, so that the separator is one straight line. When the
   tab strip is collapsed below the toolbar, the line under the toolbar also
-  spans the tab strip.
+  spans the tab strip. With the glass window frame (macOS 26 and later),
+  outside fullscreen, there is no outline line beside the tab strip, as in
+  Chromium until 2026-11-30.
 - `disable-omnibox-everywhere.patch` keeps the OmniboxEverywhere feature off,
   so that there is no "Search with Chromium" item in the macOS menu bar.
 - `keep-browsing-history.patch` keeps the browsing history. Chromium deletes

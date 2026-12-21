@@ -97,7 +97,22 @@
        if (base::i18n::IsRTL()) {
          content_corners.set_lower_right(radius);
        } else {
-@@ -1721,6 +1753,10 @@
+@@ -1705,9 +1737,13 @@
+     CustomCornersBackground::Outline vertical_tabs_outline;
+     vertical_tabs_outline.color = {
+         .color = kColorVerticalTabStripShadow,
++        // chromium_codecs: fade the outline with the frame, as Chromium did
++        // until 2026-11-30. In glass mode outside fullscreen, the frame is
++        // transparent, so there is no line beside the vertical tab strip.
+         .opacity =
+             static_cast<float>(1.0f - kVerticalTabStripOutlineFadeOnHover *
+-                                          vertical_tabs_bottom_corner_amount),
++                                          vertical_tabs_bottom_corner_amount) *
++            frame_color.opacity,
+     };
+     // Vertical tab strip always draws trailing edge.
+     vertical_tabs_outline.trailing = true;
+@@ -1721,6 +1757,10 @@
          vertical_tabs_bottom_corner_amount > 0.0) {
        vertical_tabs_outline.bottom = true;
      }
