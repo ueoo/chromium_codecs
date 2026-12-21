@@ -1,6 +1,6 @@
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -201,6 +201,9 @@
+@@ -202,6 +202,9 @@
    bool adjust_for_missing_separator = false;
    // Whether to pad the top of the side panel.
    bool side_panel_top_padding = false;
@@ -10,7 +10,7 @@
  };
  
  // Describes how to transform the side panel animation content during
-@@ -302,6 +305,20 @@
+@@ -303,6 +306,20 @@
        info.side_panel_top_padding = !is_force_to_top;
        info.adjust_for_missing_separator =
            suppress_separator && would_have_separator;
@@ -31,7 +31,7 @@
        break;
      }
      case WindowState::kFullscreen:
-@@ -945,6 +962,13 @@
+@@ -946,6 +963,13 @@
  
        if (layout_data_->window_state == WindowState::kFullscreenWithToolbar &&
            layout_data_->separator_info.adjust_for_missing_separator) {
@@ -45,7 +45,7 @@
          vertical_tab_strip_bounds.Inset(
              gfx::Insets::TLBR(views::Separator::kThickness, 0, 0, 0));
        }
-@@ -1003,9 +1027,9 @@
+@@ -1004,9 +1028,9 @@
                     views().browser_view)) {
      gfx::Rect corner_bounds;
      const double top_corner = layout_data_->vertical_tabs_top_corner();
@@ -58,7 +58,7 @@
  
      // The top corner is drawn when the tabstrip goes all the way to the top.
      if (top_corner_visible) {
-@@ -1026,9 +1050,9 @@
+@@ -1027,9 +1051,9 @@
                     views().browser_view)) {
      gfx::Rect corner_bounds;
      const double bottom_corner = layout_data_->vertical_tabs_bottom_corner();
@@ -71,7 +71,7 @@
      if (bottom_corner_visible) {
        auto preferred =
            views().vertical_tab_strip_bottom_corner->GetPreferredSize();
-@@ -1069,6 +1093,14 @@
+@@ -1070,6 +1094,14 @@
            gfx::Outsets::TLBR(0, collapsed_vertical_tab_strip_adjustment, 0, 0));
        for (auto& [child, child_layout] : top_container_layout.children) {
          if (!child_layout.bounds.IsEmpty()) {
@@ -86,7 +86,7 @@
            child_layout.bounds.Offset(collapsed_vertical_tab_strip_adjustment,
                                       0);
          }
-@@ -1593,8 +1625,8 @@
+@@ -1594,8 +1626,8 @@
        // Note that this will set a lower leading corner on the multi contents
        // view even if there's a shadow box, but since the curve is effectively
        // the same this will not produce a visual bug.
@@ -97,8 +97,8 @@
        if (base::i18n::IsRTL()) {
          content_corners.set_lower_right(radius);
        } else {
-@@ -1725,6 +1757,10 @@
-     if (animation.expand_on_hover_width > 0.0) {
+@@ -1721,6 +1753,10 @@
+         vertical_tabs_bottom_corner_amount > 0.0) {
        vertical_tabs_outline.bottom = true;
      }
 +    // chromium_codecs: the line under the toolbar already spans the tab strip.
