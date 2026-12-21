@@ -1,0 +1,10 @@
+--- a/components/history/core/browser/history_backend.h
++++ b/components/history/core/browser/history_backend.h
+@@ -210,3 +210,6 @@
+   // and is deleted.
+-  static constexpr int kExpireDaysThreshold = 90;
++  // chromium_codecs: keep the history. 36500 days (100 years) instead of 90, so
++  // that no history entry is deleted because of its age. The same limit applies
++  // to the omnibox shortcuts and to the history imported from Safari.
++  static constexpr int kExpireDaysThreshold = 36500;
+ 

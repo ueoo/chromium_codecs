@@ -21,6 +21,10 @@ Source patches, in `patches/`:
   spans the tab strip.
 - `disable-omnibox-everywhere.patch` keeps the OmniboxEverywhere feature off,
   so that there is no "Search with Chromium" item in the macOS menu bar.
+- `keep-browsing-history.patch` keeps the browsing history. Chromium deletes
+  the history entries that are older than 90 days, and no setting changes
+  this. The patch sets the limit to 36500 days (100 years). The same limit
+  applies to the omnibox shortcuts and to the history imported from Safari.
 
 If a new Chromium revision changes that code, a patch does not apply, and
 the build stops at `fetch`.
