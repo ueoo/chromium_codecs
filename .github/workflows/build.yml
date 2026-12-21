@@ -38,7 +38,8 @@ jobs:
           sha="$(get "https://cr-rev.appspot.com/_ah/api/crrev/v1/redirect/$rev" | jq -r .git_sha)"
           # chrome/VERSION has the lines MAJOR=158 MINOR=0 BUILD=8104 PATCH=0
           version="$(get "https://chromium.googlesource.com/chromium/src/+/$sha/chrome/VERSION?format=TEXT" | base64 -d | cut -d= -f2 | paste -sd. -)"
-          # The macOS SDK of the official Chromium builders. The stages use the Xcode with this SDK.
+          # The macOS SDK of the official Chromium builders. The stages stop if no Xcode
+          # release on the runner has this SDK or a newer one.
           sdk="$(get "https://chromium.googlesource.com/chromium/src/+/$sha/build/config/mac/mac_sdk.gni?format=TEXT" | base64 -d | sed -n 's/^ *mac_sdk_official_version = "\(.*\)"$/\1/p')"
           tag="$version-r$rev"
           echo "revision $rev, commit $sha, release $tag, macOS SDK $sdk"
