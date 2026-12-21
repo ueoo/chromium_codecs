@@ -10,6 +10,10 @@ on:
       sha:
         description: Commit of chromium/src (first stage only)
         type: string
+      sdk:
+        description: macOS SDK version of the official Chromium builders (mac_sdk_official_version)
+        type: string
+        required: true
       resume:
         description: Continue from the state of the previous stage
         type: boolean
@@ -25,7 +29,7 @@ on:
 
 jobs:
   stage:
-    # macOS 27 with Xcode 27. The official Chromium builders use the macOS 27.0 SDK.
+    # macOS 27 with several Xcode 27 versions.
     # The label is a public preview; use macos-27 when that label exists.
     runs-on: xcode-27
     timeout-minutes: 358
@@ -43,9 +47,44 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: |
           sudo mdutil -a -i off > /dev/null || true
+          # Use the Xcode with the macOS SDK of the official Chromium builders. The
+          # Xcode version does not give the SDK version (Xcode 27.1 has the 27.0 SDK).
+          # Read the SDK names in each Xcode, as Chromium's build/mac/find_sdk.py does.
+          # If no Xcode has that SDK, use the next newer SDK, never an older one.
+          want="${{ inputs.sdk }}"
+          sdk_dir=Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs
+          sdks="$(for x in /Applications/Xcode*.app; do
+              if [[ -L "$x" ]]; then continue; fi
+              for s in "$x/$sdk_dir"/*; do
+                if [[ "${s##*/}" =~ ^MacOSX([0-9]+\.[0-9]+)\.sdk$ ]]; then echo "${BASH_REMATCH[1]} $x"; fi
+              done
+            done | sort -V)"
+          echo "$sdks"
+          keep=""
+          while read -r v x; do
+            if [[ "$(printf '%s\n' "$want" "$v" | sort -V | head -1)" == "$want" ]]; then
+              sdk="$v" keep="$x"
+              break
+            fi
+          done <<< "$sdks"
+          if [[ -z "$keep" ]]; then
+            echo "::error::No Xcode on this runner image has the macOS $want SDK or a newer one."
+            exit 1
+          fi
+          if [[ "$sdk" != "$want" ]]; then
+            echo "::warning::No Xcode on this runner image has the macOS $want SDK. The build uses the macOS $sdk SDK."
+          fi
+          sudo xcode-select -s "$keep"
+          sudo ln -sfn "$keep" /Applications/Xcode.app
+          # Chromium's build/config/apple/sdk_info.py takes the SDK path from xcrun.
+          used="$(realpath "$(xcrun --sdk macosx --show-sdk-path)")"
+          if [[ "$used" != "$(realpath "$keep/$sdk_dir/MacOSX$sdk.sdk")" ]]; then
+            echo "::error::xcrun gives the SDK $used, not the macOS $sdk SDK of $keep."
+            exit 1
+          fi
+          echo "Xcode: $keep, macOS SDK: $sdk"
           # The work directory and the state archive need about 60 GB, and the
           # runner has about 38 GB free. Remove what the build does not use.
-          keep="$(realpath /Applications/Xcode.app)"
           for x in /Applications/Xcode*.app; do
             [[ -L "$x" || "$x" == "$keep" ]] || sudo rm -rf "$x"
           done

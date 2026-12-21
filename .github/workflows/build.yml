@@ -24,26 +24,32 @@ jobs:
     outputs:
       sha: ${{ steps.plan.outputs.sha }}
       tag: ${{ steps.plan.outputs.tag }}
+      sdk: ${{ steps.plan.outputs.sdk }}
     steps:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           REV: ${{ inputs.rev }}
         run: |
+          # googlesource and the appspot services return 503 at times.
+          get() { curl -fsSL --retry 5 --retry-all-errors "$1"; }
           # The latest official snapshot is a revision that the Chromium CI compiled.
-          rev="${REV:-$(curl -fsSL 'https://download-chromium.appspot.com/rev/Mac_Arm?type=snapshots' | jq -r .content)}"
-          sha="$(curl -fsSL "https://cr-rev.appspot.com/_ah/api/crrev/v1/redirect/$rev" | jq -r .git_sha)"
+          rev="${REV:-$(get 'https://download-chromium.appspot.com/rev/Mac_Arm?type=snapshots' | jq -r .content)}"
+          sha="$(get "https://cr-rev.appspot.com/_ah/api/crrev/v1/redirect/$rev" | jq -r .git_sha)"
           # chrome/VERSION has the lines MAJOR=158 MINOR=0 BUILD=8104 PATCH=0
-          version="$(curl -fsSL "https://chromium.googlesource.com/chromium/src/+/$sha/chrome/VERSION?format=TEXT" | base64 -d | cut -d= -f2 | paste -sd. -)"
+          version="$(get "https://chromium.googlesource.com/chromium/src/+/$sha/chrome/VERSION?format=TEXT" | base64 -d | cut -d= -f2 | paste -sd. -)"
+          # The macOS SDK of the official Chromium builders. The stages use the Xcode with this SDK.
+          sdk="$(get "https://chromium.googlesource.com/chromium/src/+/$sha/build/config/mac/mac_sdk.gni?format=TEXT" | base64 -d | sed -n 's/^ *mac_sdk_official_version = "\(.*\)"$/\1/p')"
           tag="$version-r$rev"
-          echo "revision $rev, commit $sha, release $tag"
-          [[ "$sha" =~ ^[0-9a-f]{40}$ && "$version" =~ ^[0-9]+(\.[0-9]+){3}$ ]]
+          echo "revision $rev, commit $sha, release $tag, macOS SDK $sdk"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ && "$version" =~ ^[0-9]+(\.[0-9]+){3}$ && "$sdk" =~ ^[0-9]+\.[0-9]+$ ]]
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "release $tag exists already"
             exit 1
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sdk=$sdk" >> "$GITHUB_OUTPUT"
 
   # A chain of stages. Each stage after the first runs only if the stage before
   # it stopped because its time was up.
@@ -52,41 +58,47 @@ jobs:
     uses: ./.github/workflows/stage.yml
     with:
       sha: ${{ needs.plan.outputs.sha }}
+      sdk: ${{ needs.plan.outputs.sdk }}
       minutes: ${{ inputs.minutes || '300' }}
   stage2:
-    needs: stage1
+    needs: [plan, stage1]
     if: needs.stage1.outputs.done == 'false'
     uses: ./.github/workflows/stage.yml
     with:
       resume: true
+      sdk: ${{ needs.plan.outputs.sdk }}
       minutes: ${{ inputs.minutes || '300' }}
   stage3:
-    needs: stage2
+    needs: [plan, stage2]
     if: needs.stage2.outputs.done == 'false'
     uses: ./.github/workflows/stage.yml
     with:
       resume: true
+      sdk: ${{ needs.plan.outputs.sdk }}
       minutes: ${{ inputs.minutes || '300' }}
   stage4:
-    needs: stage3
+    needs: [plan, stage3]
     if: needs.stage3.outputs.done == 'false'
     uses: ./.github/workflows/stage.yml
     with:
       resume: true
+      sdk: ${{ needs.plan.outputs.sdk }}
       minutes: ${{ inputs.minutes || '300' }}
   stage5:
-    needs: stage4
+    needs: [plan, stage4]
     if: needs.stage4.outputs.done == 'false'
     uses: ./.github/workflows/stage.yml
     with:
       resume: true
+      sdk: ${{ needs.plan.outputs.sdk }}
       minutes: ${{ inputs.minutes || '300' }}
   stage6:
-    needs: stage5
+    needs: [plan, stage5]
     if: needs.stage5.outputs.done == 'false'
     uses: ./.github/workflows/stage.yml
     with:
       resume: true
+      sdk: ${{ needs.plan.outputs.sdk }}
       minutes: ${{ inputs.minutes || '300' }}
 
   release:
